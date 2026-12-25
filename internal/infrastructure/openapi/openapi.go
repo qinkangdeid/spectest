@@ -30,6 +30,7 @@ type pathItem struct {
 	Head       *operation   `yaml:"head"`
 	Patch      *operation   `yaml:"patch"`
 	Trace      *operation   `yaml:"trace"`
+	Query      *operation   `yaml:"query"`
 	Parameters []*parameter `yaml:"parameters"`
 }
 

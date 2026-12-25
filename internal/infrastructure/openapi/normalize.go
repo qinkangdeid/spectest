@@ -121,6 +121,7 @@ func pathItemOperations(item *pathItem) []methodOperation {
 		{method: "HEAD", operation: item.Head},
 		{method: "PATCH", operation: item.Patch},
 		{method: "TRACE", operation: item.Trace},
+		{method: "QUERY", operation: item.Query},
 	}
 }
 
