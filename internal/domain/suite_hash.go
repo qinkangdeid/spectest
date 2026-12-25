@@ -68,7 +68,7 @@ func MutableHash(mutable MutableSuite) string {
 // NormalizeMutable returns a deep copy of the mutable blocks with canonical
 // ordering and empty optional fields removed. It never mutates its input.
 //
-// Maps (seed, setup, vars, headers, save) are left unsorted because
+// Maps (seed, setup, vars, headers, assert, save) are left unsorted because
 // encoding/json sorts map keys while marshaling. Step order and server order
 // are preserved because they carry meaning.
 func NormalizeMutable(mutable MutableSuite) MutableSuite {
@@ -190,6 +190,7 @@ func cloneSteps(in []Step) []Step {
 			Headers: cloneStringMap(step.Headers),
 			Body:    cloneDynamic(step.Body),
 			Expect:  step.Expect,
+			Assert:  cloneVars(step.Assert),
 			Save:    cloneStringMap(step.Save),
 		}
 	}
@@ -270,6 +271,7 @@ func normalizeSteps(in []Step) []Step {
 	}
 	for i := range steps {
 		steps[i].Headers = nonEmptyStringMap(steps[i].Headers)
+		steps[i].Assert = nonEmptyVars(steps[i].Assert)
 		steps[i].Save = nonEmptyStringMap(steps[i].Save)
 	}
 	return steps

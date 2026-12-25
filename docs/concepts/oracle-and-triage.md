@@ -4,13 +4,15 @@ API validation in SpecTest couples deterministic verification with an automated 
 
 ---
 
-## 1. Deterministic Status & Extraction Oracle
+## 1. Status, JSON assertions and extraction
 
-Every step in `spectest.yaml` defines an expected HTTP status code (`expect`) and optional variable extractions (`save`):
+Every step in `spectest.yaml` defines an expected HTTP status code (`expect`) with optional JSON assertions (`assert`) and variable extractions (`save`).
 
 ```yaml
 - call: "POST {shop}/api/orders"
   expect: 201
+  assert:
+    body.status: "created"
   save:
     order_id: body.id
     etag: header.ETag
@@ -18,7 +20,8 @@ Every step in `spectest.yaml` defines an expected HTTP status code (`expect`) an
 
 ### Evaluation Criteria:
 1. **Status Code Verification**: The returned HTTP status must match `step.Expect` exactly (e.g. `200`, `201`, or `400` for negative tests).
-2. **Dynamic Variable Extraction**:
+2. **JSON assertions** compare the response with the [expected path values](../configuration/suite-spec.md#json-response-assertions). If any check fails, the step stops before extraction.
+3. **Dynamic Variable Extraction**:
    - `body.<dot-path>`: Navigates nested JSON responses (e.g., `body.items.0.id` extracts the ID from the first element of an items array).
    - `header.<name>`: Extracts HTTP response headers (e.g., `header.Authorization`).
    - If extraction fails (e.g., key does not exist or invalid JSON), the step is marked as failed.
@@ -50,7 +53,7 @@ SpecTest automatically redacts secrets before emitting telemetry, generating rep
 
 ## 3. Automated AI Defect Triage
 
-When an assertion fails during execution with `--triage`, SpecTest captures the context and invokes the configured LLM:
+With `--triage`, an unexpected HTTP status triggers analysis by the configured LLM. JSON assertion failures are reported locally.
 
 ```mermaid
 flowchart TD

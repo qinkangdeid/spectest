@@ -160,7 +160,8 @@ func executeSingleStep(
 		return rec
 	}
 
-	if len(respBodyBytes) > maxResponseBodyBytes {
+	truncated := len(respBodyBytes) > maxResponseBodyBytes
+	if truncated {
 		respBodyBytes = respBodyBytes[:maxResponseBodyBytes]
 		rec.ResponseBody = redactPayload(string(respBodyBytes)) + "\n[TRUNCATED: response body exceeded 1MB limit]"
 	} else {
@@ -169,6 +170,16 @@ func executeSingleStep(
 
 	// 8. Oracle evaluation
 	if resp.StatusCode == step.Expect {
+		if len(step.Assert) > 0 {
+			if truncated {
+				rec.FailReason = "response assertion failed: body exceeds 1MB limit"
+				return rec
+			}
+			if err := assertResponse(step.Assert, respBodyBytes); err != nil {
+				rec.FailReason = "response assertion failed: " + err.Error()
+				return rec
+			}
+		}
 		rec.Passed = true
 		if len(step.Save) > 0 {
 			extracted, err := scope.ExtractSave(step.Save, respBodyBytes, resp.Header)

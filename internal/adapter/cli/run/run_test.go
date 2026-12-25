@@ -770,3 +770,56 @@ func TestRunCmd_OnlyChanged_AfterHashMismatch_ReturnsError(t *testing.T) {
 		t.Errorf("error = %v, want 'suite hash mismatch'", err)
 	}
 }
+
+func TestRunCmd_JSONAssertions(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ready":true,"total":1,"items":[{"id":"42"}],"next":null,"errors":[]}`))
+	}))
+	defer srv.Close()
+	const suite = `version: 1
+input: openapi
+servers: [api]
+apis: ["GET {api}/items"]
+scenarios:
+  - id: list-items
+    name: List items
+    steps:
+      - call: GET {api}/items
+        expect: 200
+        assert:
+          body.ready: true
+          body.total: 1
+          body.items.0.id: "42"
+          body.next: null
+          body.errors: []
+`
+	for _, tc := range []struct {
+		name string
+		body string
+		pass bool
+	}{
+		{"match", suite, true},
+		{"mismatch", strings.Replace(suite, "body.ready: true", "body.ready: false", 1), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			path := filepath.Join(dir, "spectest.yaml")
+			if err := os.WriteFile(path, []byte(tc.body), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			cmd := NewCommand(cmdutil.NewFactory())
+			var out bytes.Buffer
+			cmd.SetOut(&out)
+			cmd.SetErr(&out)
+			cmd.SetArgs([]string{"-f", path, "-t", srv.URL, "--timeout", "3", "--report-dir", dir})
+			err := cmd.Execute()
+			if (err == nil) != tc.pass {
+				t.Fatalf("error=%v, output=%s", err, out.String())
+			}
+			if !tc.pass && !strings.Contains(out.String(), "value mismatch at \"body.ready\"") {
+				t.Fatalf("missing failed path: %s", out.String())
+			}
+		})
+	}
+}

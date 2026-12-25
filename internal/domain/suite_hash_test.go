@@ -245,3 +245,16 @@ func TestSuiteHash_GoldenFixture(t *testing.T) {
 		t.Errorf("SuiteHash(goldenSuite) = %q, want pinned hash %q", got, want)
 	}
 }
+
+func TestSuiteHash_IncludesResponseAssertions(t *testing.T) {
+	step := Step{Call: "GET {api}/items", Expect: 200, Assert: map[string]any{"body.items": []any{1}}}
+	suite := &Suite{Scenarios: []Scenario{{ID: "list", Steps: []Step{step}}}}
+	clone := suite.Clone()
+	if clone.Hash() != suite.Hash() {
+		t.Fatal("clone changed the hash")
+	}
+	clone.Scenarios[0].Steps[0].Assert["body.items"].([]any)[0] = 2
+	if clone.Hash() == suite.Hash() {
+		t.Fatal("assertions were aliased or excluded from the hash")
+	}
+}

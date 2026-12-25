@@ -44,13 +44,15 @@ type Scenario struct {
 }
 
 // Step is a single HTTP call. Call contains the method, server placeholder,
-// path, and optional inline query string. Save maps variable names to
+// path, and optional inline query string. Assert maps JSON response paths to
+// literal values checked before Save. Save maps variable names to
 // `body.<dot-path>` or `header.<name>` extraction expressions.
 type Step struct {
 	Call    string            `yaml:"call" json:"call"`
 	Headers map[string]string `yaml:"headers,omitempty" json:"headers,omitempty"`
 	Body    any               `yaml:"body,omitempty" json:"body,omitempty"`
 	Expect  int               `yaml:"expect" json:"expect"`
+	Assert  map[string]any    `yaml:"assert,omitempty" json:"assert,omitempty"`
 	Save    map[string]string `yaml:"save,omitempty" json:"save,omitempty"`
 }
 

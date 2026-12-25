@@ -143,7 +143,25 @@ Reusable blocks of steps executed before a scenario's steps:
 | `expect` | integer | **Yes** | Expected HTTP status code (e.g. `200`, `201`, `400`). |
 | `headers` | map[string]string | No | Key-value pairs of HTTP request headers. Supports `{{var}}` interpolation. |
 | `body` | any | No | JSON request payload. Supports nested objects, arrays, and `{{var}}` interpolation. |
+| `assert` | map[string]any | No | Literal JSON values required at response body paths before extraction. |
 | `save` | map[string]string | No | Variables to extract from the HTTP response into runtime scope. |
+
+### JSON response assertions
+
+```yaml
+- call: "GET {shop}/api/items"
+  expect: 200
+  assert:
+    body.ready: true
+    body.total: 1
+    body.items.0.id: "42"
+    body.errors: []
+    body.next: null
+```
+
+Use `body` for the entire JSON response or dot-separated keys and zero-based array indexes for nested values. Each path must exist, even when the expected value is `null`. Values are literals. Quote numeric strings to preserve their type. Object keys and values must match exactly, and array order matters.
+
+After the HTTP status matches, the runner checks paths in sorted order and stops at the first failure. A missing path, invalid expression, mismatched value, invalid JSON, or truncated body fails the step before any variables are saved. Omit `assert` to keep status and extraction checks alone.
 
 ---
 
